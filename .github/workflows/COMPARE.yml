@@ -34,7 +34,7 @@ jobs:
       cancel-in-progress: false
     steps:
       - name: 'Compare main / test'
-        uses: rnwood/ALM4DataverseTest100Shared/.github/actions/analyze-environment@main
+        uses: rnwood/ALM4DataverseTest100Shared/.github/actions/analyze-environment@feat/security-assignments
         with:
           shared-template-version: '8'
           environment-name: 'test'

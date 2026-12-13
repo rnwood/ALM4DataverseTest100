@@ -31,7 +31,7 @@
     # Shared source ref used by generated callers. Azure DevOps callers use
     # 'refs/heads/<ref>', so use a branch name there; GitHub callers accept a branch,
     # tag, or commit SHA. Setup also uses this ref when it clones templates.
-    ref = 'main'
+    ref = 'feat/security-assignments'
 
     # GitHub-only options; ignored when provider = 'azDO'. Guided setup edits them in
     # the GitHub deployment strategy step; -ApplyConfig reads the committed values.
@@ -547,6 +547,39 @@
         # @{ tableName = 'contoso_category' }
     )
 
+    securityAssignments = @{
+        maxParallel = 2
+        excludeEnvironments = @('Dev-*')
+        securityRoles = @(
+            @{
+                mode      = 'Add'
+                roles     = @('Deployment Pipeline User')
+                principal = @{ type = 'Team'; name = 'ALM Security Test Team' }
+            }
+            @{
+                mode      = 'Remove'
+                roles     = @('Deployment Pipeline User')
+                principal = @{ type = 'Team'; name = 'ALM Security Test Team' }
+            }
+            @{
+                mode      = 'Replace'
+                roles     = @('Basic User')
+                principal = @{ type = 'Team'; name = 'ALM Security Test Team' }
+            }
+        )
+        columnSecurityProfiles = @(
+            @{
+                name      = 'ALM Security Test Profile'
+                principal = @{ type = 'Team'; name = 'ALM Security Test Team' }
+            }
+        )
+        teamMemberships = @(
+            @{
+                team      = @{ name = 'ALM Security Test Team' }
+                principal = @{ type = 'User'; name = 'rob@rnwood.co.uk' }
+            }
+        )
+    }
     # Optional Bicep/Terraform modules deployed automatically after preDeploy.
     # Each item must set type, a repository path, and an explicit scope.
     # modules = @(

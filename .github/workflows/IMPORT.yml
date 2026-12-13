@@ -37,7 +37,7 @@ jobs:
       contents: read
     steps:
       - name: Import
-        uses: rnwood/ALM4DataverseTest100Shared/.github/actions/import@main
+        uses: rnwood/ALM4DataverseTest100Shared/.github/actions/import@feat/security-assignments
         with:
           environment-name: ${{ format('Dev-{0}', github.ref_name) }}
           source-commit: ${{ inputs['source-commit'] }}

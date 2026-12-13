@@ -43,7 +43,7 @@ jobs:
       actions: write
     steps:
       - name: Export
-        uses: rnwood/ALM4DataverseTest100Shared/.github/actions/export@main
+        uses: rnwood/ALM4DataverseTest100Shared/.github/actions/export@feat/security-assignments
         with:
           commit-message: ${{ inputs.commit-message }}
           environment-name: ${{ format('Dev-{0}', github.ref_name) }}
