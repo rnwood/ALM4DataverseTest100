@@ -60,10 +60,10 @@ jobs:
       id-token: write
     steps:
       - name: Deploy to test
-        uses: rnwood/ALM4DataverseTest100Shared/.github/actions/deploy@feat/security-assignments
+        uses: rnwood/ALM4DataverseTest100Shared/.github/actions/deploy@investigate/dataverse-optional
         with:
           environment-name: 'test'
-          shared-template-version: '8'
+          shared-template-version: '11'
           previous-environment-name: ''
           promotion-mode: environment-approval
           trigger-branch: 'main'

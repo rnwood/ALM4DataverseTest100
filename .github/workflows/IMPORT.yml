@@ -37,11 +37,11 @@ jobs:
       contents: read
     steps:
       - name: Import
-        uses: rnwood/ALM4DataverseTest100Shared/.github/actions/import@feat/security-assignments
+        uses: rnwood/ALM4DataverseTest100Shared/.github/actions/import@investigate/dataverse-optional
         with:
           environment-name: ${{ format('Dev-{0}', github.ref_name) }}
           source-commit: ${{ inputs['source-commit'] }}
-          shared-template-version: '8'
+          shared-template-version: '11'
           vars-json: ${{ toJSON(vars) }}
           # Add any custom secrets explicitly to this JSON object.
           secrets-json: >-

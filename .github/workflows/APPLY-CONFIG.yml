@@ -27,7 +27,7 @@ jobs:
     timeout-minutes: 180
     steps:
       - name: Apply configuration and commit changes
-        uses: rnwood/ALM4DataverseTest100Shared/.github/actions/apply-config@feat/security-assignments
+        uses: rnwood/ALM4DataverseTest100Shared/.github/actions/apply-config@investigate/dataverse-optional
         with:
           # Optional. The built-in token opens a pull request with the regenerated
           # callers. GitHub blocks that token from changing .github/workflows, so those
@@ -35,4 +35,4 @@ jobs:
           github-token: ${{ github.token }}
           preview: ${{ inputs.preview }}
           shared-repository: rnwood/ALM4DataverseTest100Shared
-          shared-ref: main
+          shared-ref: investigate/dataverse-optional
