@@ -31,7 +31,7 @@
     # Shared source ref used by generated callers. Azure DevOps callers use
     # 'refs/heads/<ref>', so use a branch name there; GitHub callers accept a branch,
     # tag, or commit SHA. Setup also uses this ref when it clones templates.
-    ref = 'investigate/dataverse-optional'
+    ref = 'fix/pipeline-output-review'
 
     # GitHub-only options; ignored when provider = 'azDO'. Guided setup edits them in
     # the GitHub deployment strategy step; -ApplyConfig reads the committed values.
