@@ -1,49 +1,792 @@
 @{
-    # ALM4Dataverse configuration for a Dataverse-independent CMR app repository.
+    # ALM for Dataverse configuration
+    #
+    # Paths in this file are relative to the directory this file is in (the repo root).
+    #
+    # FORK CONFIGURATION:
+    # To customize defaults in a fork, edit alm-config-defaults.psd1
+    # in the ALM4Dataverse repository root.
+    # Fork configuration is merged with this file (this file's values take precedence).
+    # Arrays append this file's items after defaults; hashtables are merged recursively.
+    # Scalars, $false and '' override defaults; a $null or missing value keeps the default.
+    # Shared default values are defined in alm-config-defaults.psd1. Refer to that file
+    # for defaults; comments here describe behavior and accepted values.
+    # This allows forks to add custom defaults without modifying this template.
+    #
+    # HOOK SCRIPT PATHS AND [ALM] REPLACEMENT:
+    # Hook script paths can use the [alm] placeholder to reference the ALM4Dataverse
+    # repository root. For example:
+    #   '[alm]/custom-hooks/myScript.ps1' -> executes the script from the fork's copy of ALM4Dataverse
+    # This is useful for running custom hook scripts provided by the ALM4Dataverse fork.
+    # The placeholder is replaced with the absolute path to the ALM repo root before execution.
+
+    # Provider: '' until setup selects 'GitHub' or 'azDO'. Selects the setup flow and
+    # the generated provider callers. Setup with -ApplyConfig requires this,
+    # repository, ref, and at least one branch below.
     provider = 'GitHub'
+    # Shared ALM4Dataverse source repository, not the application repository. For
+    # GitHub use 'owner/repository'; for Azure DevOps use the shared repository name
+    # in the selected project. Empty until setup.
     repository = 'rnwood/ALM4DataverseTest100Shared'
+    # Shared source ref used by generated callers. Azure DevOps callers use
+    # 'refs/heads/<ref>', so use a branch name there; GitHub callers accept a branch,
+    # tag, or commit SHA. Setup also uses this ref when it clones templates.
     ref = 'investigate/dataverse-optional'
 
+    # GitHub-only options; ignored when provider = 'azDO'. Guided setup edits them in
+    # the GitHub deployment strategy step; -ApplyConfig reads the committed values.
+
+    # Store environment values in GitHub environments and run deployment jobs in
+    # those environments. Set $false to store non-sensitive values as repository
+    # variables and client secrets in environment secrets when environment protection
+    # rules are unavailable; deployment jobs still reference the configured
+    # environments.
     GitHubUseEnvironments = $true
+
+    # 'manual-gate-tag' or 'environment-approval'. manual-gate-tag promotes each
+    # DEPLOY stage manually with the same build identity after a successful
+    # BUILD. environment-approval dispatches deployment from BUILD and relies on
+    # GitHub environment required reviewers between stages; it requires
+    # GitHubUseEnvironments = $true.
     GitHubDeploymentPromotionMode = 'environment-approval'
+
+    # Used only without GitHub environments. Prefix repository variable names with
+    # the environment name, for example 'TEST_'. Set $false when all environments
+    # share one unprefixed set of repository variables.
     GitHubUseRepositoryVariablePrefix = $true
+
+    # Include immutable owner and repository IDs in workload identity federation
+    # subjects. This must match the repository's GitHub OIDC subject setting. Setup
+    # configures the Entra federated credential to match; the GitHub repository
+    # setting itself must be changed interactively, not by -ApplyConfig.
     GitHubUseImmutableWifSubject = $true
 
-    requiresDataverse = $false
-    cloud = 'public'
+    # Azure DevOps-only option; ignored when provider = 'GitHub'. Use the
+    # ALM4Dataverse extension Set Connection Variables task, which supports
+    # client-secret and workload identity federation service connections. Set $false
+    # to use the Power Platform Build Tools Set Connection Variables task; that mode
+    # supports client-secret connections only and never offers WIF.
+    azDOUseAlm4DataverseExtension = $true
 
-    cmrApps = @(
-        @{
-            key = 'portal'
-            sourceNamePattern = '^ALM4D CMR Portal Source$'
-            deploymentMode = 'source'
-        }
-    )
+    # Optional provider-specific job runner settings. Each provider has a default
+    # used by every job, with optional per-job overrides. Supported job scopes are
+    # build, export, import and deployment. Omit runner to retain
+    # the current hosted-runner defaults.
+    #
+    # GitHub uses runsOn labels and an optional job container. Azure DevOps uses a
+    # hosted vmImage or a self-hosted pool name with optional demands, plus an
+    # optional job container image.
+    #
+    # runner = @{
+    #     GitHub = @{
+    #         default = @{
+    #             runsOn = @('ubuntu-latest')
+    #         }
+    #         jobs = @{
+    #             deployment = @{
+    #                 runsOn = @('self-hosted', 'linux', 'x64', 'dataverse-deployment')
+    #             }
+    #             build = @{
+    #                 container = @{
+    #                     image = 'ghcr.io/contoso/dataverse-build:2026.01'
+    #                 }
+    #             }
+    #         }
+    #     }
+    #     azDO = @{
+    #         default = @{
+    #             pool = @{
+    #                 vmImage = 'ubuntu-latest'
+    #             }
+    #         }
+    #         jobs = @{
+    #             deployment = @{
+    #                 pool = @{
+    #                     name = 'Contoso-Production'
+    #                     demands = @('Agent.OS -equals Linux')
+    #                 }
+    #             }
+    #         }
+    #     }
+    # }
 
+    # Per-branch environments, keyed by the exact application branch name. Quote keys
+    # that contain '/'. Environment names must match credentials configured in the
+    # selected provider. Example:
+    # main = @{
+    #     # (optional) Provider environment used by DEV and EXPORT; '' or omitted
+    #     # disables DEV/EXPORT generation for the branch.
+    #     developmentEnvironment = 'Dev-main'
+    #     # (optional) Ordered provider environment names, first to last. @() or
+    #     # omitted generates no DEPLOY pipeline/workflow.
+    #     deploymentEnvironments = @('TEST', 'PROD')
+    #     # (optional) Subset of deploymentEnvironments checked by scheduled COMPARE
+    #     # runs. Omit or use @() to disable scheduled analysis for this branch.
+    #     scheduledAnalysisEnvironments = @('TEST')
+    #     # (optional) BUILD validation for the branch.
+    #     buildValidation = @{
+    #         # Provider environment used for BUILD validation; '' or omitted
+    #         # disables validation for the branch.
+    #         environmentName = 'Build-main'
+    #         # Optional baseline selector for this branch; accepted values match
+    #         # buildValidation.baselineRelease below, and '' means no baseline.
+    #         baselineRelease = '@TEST'
+    #     }
+    # }
     branches = @{
         'main' = @{
-            developmentEnvironment = 'Dev-main'
-            deploymentEnvironments = @(
+            'developmentEnvironment' = 'Dev-main'
+            'deploymentEnvironments' = @(
                 'test'
             )
-            scheduledAnalysisEnvironments = @(
+            'scheduledAnalysisEnvironments' = @(
                 'test'
             )
-            buildValidation = @{
-                environmentName = ''
-                baselineRelease = ''
+            'buildValidation' = @{
+                'environmentName' = ''
+                'baselineRelease' = ''
             }
         }
     }
-    runner = @{}
+
+    # Optional SharePoint PnP provisioning template sets. BUILD packages each
+    # configured path automatically; EXPORT and DEPLOY resolve the site URL from
+    # the named process environment variable. The default enables EXPORT.
+    # sharepointpnp = @{
+    #     siteUrlEnvironmentVariable = 'SHAREPOINT_SITE_URL'
+    #     sets = @(
+    #         @{
+    #             name = 'core-site'
+    #             path = 'sharepoint/core-site'
+    #             # Optional override; omitted uses the top-level default.
+    #             # siteUrlEnvironmentVariable = 'SHAREPOINT_CORE_SITE_URL'
+    #             # Set to $false to skip this set during EXPORT.
+    #             # export = $false
+    #         }
+    #     )
+    # }
+
+    # Solutions to process, in dependency order. An empty array is supported for
+    # data-only or hook-only projects. Example entry:
+    # @{
+    #   # (required) Dataverse solution unique name, not the display name. It must be
+    #   # unique in this array and match the solutions/<name>/ folder in this repository.
+    #   name = 'ContosoCore'
+    #   # (optional) Deploy the unmanaged package instead of the managed package. IMPORT
+    #   # always uses unmanaged packages.
+    #   deployUnmanaged = $false
+    #   # (optional) Environment configuration key that contains the UPN of the Dataverse
+    #   # user that owns and activates processes in this solution. Deployment uppercases
+    #   # the key when reading the environment variable.
+    #   serviceAccountUpnConfigKey = 'DataverseServiceAccountUpn'
+    #   # (optional) Ordered SolutionPackager mappings used by BUILD and EXPORT. Earlier
+    #   # mappings take precedence when rules overlap. The removed mappingFile and
+    #   # solution-level buildCommands settings are not supported.
+    #   mappings = @(
+    #     @{
+    #       # (required) 'Folder', 'FileToFile', or 'FileToPath' (case-insensitive).
+    #       type = 'FileToFile'
+    #       # (required) Source path, relative to the repository root. Absolute paths are
+    #       # accepted. %VARIABLE% references are passed to the packager without existence
+    #       # checks. BUILD checks that other FileToFile sources resolve to a file and
+    #       # Folder/FileToPath sources to a folder.
+    #       source = 'plugins/Contoso.Plugin/bin/Release/Contoso.Plugin.dll'
+    #       # (required) Path or pattern inside the solution package, relative to
+    #       # solutions/<name>; absolute paths and %VARIABLE% references are accepted.
+    #       # Use a folder for Folder, a file name for FileToFile, and a file name or
+    #       # pattern for FileToPath.
+    #       destination = 'PluginAssemblies\Contoso.Plugin.dll'
+    #       # (optional) Command run before BUILD packs this mapping; EXPORT never runs it.
+    #       buildCommand = @{
+    #         # (optional) Display name used in build logs.
+    #         name = 'Build plugin'
+    #         # (required) Non-empty executable name or path.
+    #         executable = 'dotnet'
+    #         # (optional) Array of strings passed as separate arguments.
+    #         arguments = @('build', 'plugins/Contoso.Plugin/Contoso.Plugin.csproj', '--configuration', 'Release')
+    #         # (optional) Path relative to the repository root; must exist.
+    #         workingDirectory = '.'
+    #         # (optional) Boolean. Consecutive commands with the same value are grouped;
+    #         # $false creates a sequential barrier.
+    #         parallel = $true
+    #       }
+    #     }
+    #     @{ type = 'Folder'; source = 'webresources'; destination = 'WebResources' }
+    #     @{ type = 'FileToPath'; source = 'custom-resources'; destination = 'Other\*.json' }
+    #   )
+    #   # (optional) Code app project paths relative to the repository root. Each project
+    #   # must contain package.json, package-lock.json (or npm-shrinkwrap.json), and
+    #   # power.config.json. BUILD/IMPORT run npm ci and npm run build, then include only
+    #   # power.config.json and the configured buildPath output; project metadata,
+    #   # dependencies, secrets, certificates and linked paths are excluded. Files inside
+    #   # buildPath with secret- or key-like names fail the build: .env or .env.*; .npmrc;
+    #   # credentials.json; serviceAccount.json; names starting with id_rsa, id_ecdsa or
+    #   # id_ed25519 (alone or followed by '.', '_' or '-'); names with a private-key,
+    #   # private_key, privatekey, client-secret, client_secret or clientsecret base name;
+    #   # and .p8, .jks, .cert, .cer, .crt, .der, .pem, .key, .pfx or .p12 extensions.
+    #   # Do not also list a code app directory in assets.
+    #   codeApps = @('code-apps/customer-portal')
+    #   # (optional) 'solution' replaces the existing Code App component in the solution
+    #   # package before import, so the app must already be included in the solution.
+    #   # 'pac' runs pac code push after import and requires a suitable Power Platform API
+    #   # RBAC role; Dataverse application-user permissions alone don't grant access to
+    #   # that API.
+    #   # https://learn.microsoft.com/en-us/power-platform/admin/programmability-tutorial-rbac-role-assignment
+    #   codeAppPublishMethod = 'solution'
+    #   # (optional) Power Pages SPA code site project paths relative to the repository
+    #   # root, built (npm ci, npm run build) and uploaded with pac pages upload-code-site.
+    #   # Each project needs package.json, package-lock.json (or npm-shrinkwrap.json) and
+    #   # powerpages.config.json with siteName and compiledPath. Code sites have no
+    #   # deployment profiles, so keep environment values out of the compiled bundle.
+    #   codeSites = @('code-sites/contoso-spa')
+    #   # (optional) Per-solution PAC checker settings merged with the global
+    #   # solutionCheck settings below. Arrays concatenate; set enabled = $false to skip
+    #   # checking this solution. maxParallel is global only.
+    #   solutionCheck = @{
+    #     enabled = $true
+    #     ruleSet = 'none'
+    #     excludedFiles = @(
+    #       'CanvasApps/**/*.msapp'
+    #     )
+    #     ruleLevelOverride = @(
+    #       @{ Id = 'meta-remove-dup-reg'; OverrideLevel = 'Medium' }
+    #     )
+    #     failThreshold = 'High'
+    #   }
+    # }
+    solutions = @(
+        @{
+            name = 'ppbtalm4dataversetest4e2e'
+        }
+    )
+
+    # Classic Power Pages sites exchanged with pac pages download (EXPORT) and
+    # pac pages upload (DEPLOY). Example entry:
+    # classicPowerPagesSites = @(
+    #   @{
+    #     # (required) Unique label used in logs.
+    #     name = 'ContosoPortal'
+    #     # (required) Repository-relative folder holding the downloaded site.
+    #     path = 'power-pages/contoso-portal'
+    #     # (required) Site GUID in the development environment (see pac pages list).
+    #     websiteId = '00000000-0000-0000-0000-000000000000'
+    #     # (optional) 1 = standard data model (default), 2 = enhanced data model.
+    #     modelVersion = 1
+    #     # (optional) Environment name to deployment profile name. Each profile is the
+    #     # file <path>/deployment-profiles/<name>.deployment.yml. '*' is the fallback;
+    #     # without a match, a profile named after the lower-cased environment is used
+    #     # when it exists, otherwise PAC's 'default'.
+    #     deploymentProfiles = @{ '*' = 'default'; PROD = 'prod' }
+    #   }
+    # )
+    # Organization-table columns applied before deployment.
+    # Example: @{ IsCustomControlsInCanvasAppsEnabled = $true }
+    # Column names: https://learn.microsoft.com/en-us/power-apps/developer/data-platform/reference/entities/organization
+    # Schema names are normalized to the lowercase logical names required by the Dataverse settings cmdlet.
+    # Use supported settings: https://learn.microsoft.com/en-us/power-apps/developer/data-platform/organization-table
+    # Values may be static or trusted scriptblocks emitting exactly one value.
+    # Strings may contain $(ENV_VAR) or $(ENV_VAR | filter) placeholders.
+    # The variable must exist at deployment time; an existing empty value is valid.
+    # Scriptblocks receive $Context = @{ HookType; BaseDirectory; Config; ArtifactsPath; UseUnmanagedSolutions }.
     organizationSettings = @{}
-    orgDbOrgSettings = @{}
-    powerPlatformSettings = @{}
+
+    # Organization-table columns applied after the postDeploy hook.
+    # Example: @{ IsCustomControlsInCanvasAppsEnabled = $false }
+    # Schema names are normalized to the lowercase logical names required by the Dataverse settings cmdlet.
+    # Values may be static or trusted scriptblocks emitting exactly one value.
+    # Strings may contain $(ENV_VAR) or $(ENV_VAR | filter) placeholders.
+    # Scriptblocks receive $Context = @{ HookType; BaseDirectory; Config; ArtifactsPath; UseUnmanagedSolutions }.
     postDeployOrganizationSettings = @{}
+
+    # OrgDbOrgSettings entries applied before deployment.
+    # Example: @{ IsLockdownOfUnmanagedCustomizationEnabled = $false }
+    # Setting names and types: https://github.com/seanmcne/OrgDbOrgSettings/blob/master/mspfedyn_/OrgDbOrgSettings/Solution/WebResources/mspfedyn_/OrgDbOrgSettings/Settings.xml
+    # The setup settings picker also offers newer settings and the writable organization-table columns from DEV.
+    # Values may be static or trusted scriptblocks emitting exactly one value.
+    # Strings may contain $(ENV_VAR) or $(ENV_VAR | filter) placeholders.
+    # Scriptblocks receive $Context = @{ HookType; BaseDirectory; Config; ArtifactsPath; UseUnmanagedSolutions }.
+    orgDbOrgSettings = @{}
+
+    # OrgDbOrgSettings entries applied after the postDeploy hook.
+    # Example: @{ IsLockdownOfUnmanagedCustomizationEnabled = $true }
+    # Values may be static or trusted scriptblocks emitting exactly one value.
+    # Strings may contain $(ENV_VAR) or $(ENV_VAR | filter) placeholders.
+    # Scriptblocks receive $Context = @{ HookType; BaseDirectory; Config; ArtifactsPath; UseUnmanagedSolutions }.
     postDeployOrgDbOrgSettings = @{}
+
+    # Power Platform Environment Management API settings applied before deployment.
+    # Example: @{ PowerApps_AllowCodeApps = $true }
+    # No complete setting catalog is available; inspect the setting's request in the PPAC browser Network tab.
+    # Power Platform settings require a tenant-scoped Power Platform RBAC role for the deployment identity.
+    # AZURE_CLIENT_SECRET is used when configured; otherwise DefaultAzureCredential supports WIF, managed identity, and Azure CLI.
+    # https://learn.microsoft.com/en-us/power-platform/admin/programmability-authentication-v2
+    # https://learn.microsoft.com/en-us/power-platform/admin/programmability-tutorial-rbac-role-assignment
+    # API and setting model:
+    # https://learn.microsoft.com/en-us/rest/api/power-platform/environmentmanagement/environment-management-settings
+    # https://learn.microsoft.com/en-us/dotnet/api/microsoft.powerplatform.management.models.environmentmanagementsetting?view=power-platform-latest
+    # Values may be static or trusted scriptblocks emitting exactly one value.
+    # Strings may contain $(ENV_VAR) or $(ENV_VAR | filter) placeholders.
+    # Scriptblocks receive $Context = @{ HookType; BaseDirectory; Config; ArtifactsPath; UseUnmanagedSolutions; EnvironmentId }.
+    powerPlatformSettings = @{}
+
+    # Power Platform Environment Management API settings applied after the postDeploy hook.
+    # Example: @{ PowerApps_AllowCodeApps = $false }
+    # Uses the same API, setting-name discovery, RBAC scope, and identity options as powerPlatformSettings.
+    # Values may be static or trusted scriptblocks emitting exactly one value.
+    # Scriptblocks receive $Context = @{ HookType; BaseDirectory; Config; ArtifactsPath; UseUnmanagedSolutions; EnvironmentId }.
     postDeployPowerPlatformSettings = @{}
 
-    solutionCheck = @{
-        enabled = $false
+    # Node.js version used only when BUILD or IMPORT includes configured codeApps or codeSites.
+    # Omitted uses the shared default in alm-config-defaults.psd1. A major version
+    # (for example '22') accepts an installed compatible release or installs the
+    # latest stable patch; an exact version (for example '22.14.0') pins the release.
+    # nodeVersion = '22'
+
+    # BUILD SemVer settings. PATCH is the CI run number and every build keeps its
+    # normalized branch name as a prerelease suffix (for example 1.0.42-main).
+    # MAJOR.MINOR also maps to solution Major.Build; solution Minor tracks upgrades.
+    buildVersion = @{
+        # (required) MAJOR.MINOR used for branches without a specific entry.
+        default = '1.0'
+
+        # Keys are full, case-sensitive branch names; values are MAJOR.MINOR.
+        # Values must be two non-negative integers without leading zeroes and must
+        # fit in a 32-bit integer, for example '2.1'. BUILD and EXPORT fail when
+        # the selected value is invalid.
+        branches = @{
+            main = '1.0'
+            # 'develop' = '1.1'
+            # 'release/1.x' = '1.0'
+        }
     }
+
+    # Export settings. Limits count package operations, including managed and
+    # unmanaged packages of one solution; hooks are not throttled. Missing, null or
+    # empty values use the defaults in alm-config-defaults.psd1; invalid types or
+    # out-of-range limits fail.
+    export = @{
+        # Export managed and unmanaged packages concurrently; $false runs them
+        # sequentially. An explicit $false is kept.
+        parallel = $true
+
+        # (1 to 8) Maximum simultaneous package exports.
+        maxParallel = 2
+
+        # (1 to 8) Shared limit for package exports and environment version updates.
+        maxConcurrentOperations = 4
+    }
+
+    # Build settings. The command and packing stages each use maxParallel,
+    # independently of solutionCheck.maxParallel. Missing, null or empty values use
+    # the defaults in alm-config-defaults.psd1; invalid types or out-of-range limits
+    # fail.
+    build = @{
+        # Run eligible commands and packs concurrently within each stage; $false runs
+        # both stages sequentially. An explicit $false is kept.
+        parallel = $true
+
+        # (1 to 8) Maximum concurrent commands or packs within each stage.
+        maxParallel = 2
+
+        # Reject different solution package content sharing one version. Set $false
+        # only to disable that check.
+        versionCollisionGuard = $true
+    }
+
+    # Configuration and reference data versioned as JSON folders.
+    #
+    # 'data' must be an array; wrap a single entry in @(). Each item is either a
+    # table logical name string (for example 'contoso_category', shorthand for
+    # @{ tableName = 'contoso_category' }) or a hashtable with the properties below.
+    # Unknown properties and duplicate job names or paths fail validation before any
+    # export, build or deployment work starts; names and paths are compared
+    # case-insensitively. An empty or missing array disables the feature.
+    #
+    # EXPORT writes each entry's records to its folder as JSON files and records
+    # removed records in a 'deletions' subfolder. BUILD packages every existing data
+    # folder without an 'assets' entry; a folder that does not exist yet is skipped,
+    # so the configuration can be committed before the first export. DEPLOY, IMPORT
+    # and BUILD validation upsert the entries after solutions are imported, then
+    # process deletion markers, and then run the postDeploy hook. EXPORT runs before
+    # the postExport hook. Entries deploy in the listed order, so list referenced
+    # tables before the tables that look them up. Deletion markers are processed in
+    # reverse order.
+    #
+    # Example entry:
+    # @{
+    #     # (required unless fetchXml supplies one) Table logical name, starting with a
+    #     # letter and containing only letters, digits and '_'.
+    #     tableName = 'contoso_setting'
+    #     # (optional) String dependency identifier, defaulting to tableName. Must be
+    #     # unique, start with a letter or digit, and contain only letters, digits, '_',
+    #     # '.' and '-'. Set it when several entries use the same table.
+    #     name = 'settings'
+    #     # (optional) String or array of strings naming entries this entry waits for.
+    #     # When omitted, the entry waits for every entry listed before it, so the plan
+    #     # is serial. Use @() to make the entry independent; independent entries run
+    #     # concurrently up to dataJobs.maxParallel (1 to 8). Missing names and
+    #     # dependency cycles fail.
+    #     dependsOn = @()
+    #     # (optional) Repository- or artifact-relative folder, defaulting to
+    #     # data/<tableName>. Must be unique and must not be rooted or contain empty,
+    #     # '.' or '..' segments; backslashes are normalized to '/'.
+    #     path = 'data/settings'
+    #     # (optional, EXPORT) String or array of column names to export; defaults to
+    #     # all non-system columns. Do not combine with excludeColumns or fetchXml.
+    #     columns = @('contoso_name', 'contoso_value', 'contoso_categoryid')
+    #     # (optional, EXPORT) String or array of columns to exclude. Do not combine
+    #     # with columns or fetchXml.
+    #     # excludeColumns = @('contoso_internal')
+    #     # (optional, EXPORT) Hashtable or array of hashtables passed to
+    #     # Get-DataverseRecord -FilterValues. Keys are 'column' or 'column:Operator';
+    #     # values support literals, arrays (IN), $null (IS NULL) and grouped
+    #     # 'and'/'or'/'not'/'xor' hashtables.
+    #     filterValues = @(@{ 'contoso_name:Like' = 'App.%' })
+    #     # (optional, EXPORT) Hashtable or array of hashtables passed to
+    #     # Get-DataverseRecord -ExcludeFilterValues.
+    #     # excludeFilterValues = @(@{ 'contoso_name:Like' = 'System.%' })
+    #     # (optional, EXPORT) $true combines exclude filters with OR instead of the
+    #     # default AND.
+    #     # excludeFilterOr = $true
+    #     # (optional, EXPORT) $true exports only active records.
+    #     activeOnly = $true
+    #     # (optional, EXPORT) String or array of order expressions; append '-' to a
+    #     # column name to sort descending.
+    #     orderBy = @('contoso_name')
+    #     # (optional, EXPORT) Positive integer limiting the number of records.
+    #     top = 100
+    #     # (optional, EXPORT) String or array of columns used to name JSON files;
+    #     # defaults to @('Id'). Use a natural key when IDs differ between environments.
+    #     # When it is not Id and matchOn is omitted, the same columns become the default
+    #     # matchOn. These columns must be exported.
+    #     idProperties = @('contoso_name')
+    #     # (optional, DEPLOY) Identifies existing target records. A flat list is one
+    #     # match set; nested lists are fallback sets tried in order. Defaults to Id, or
+    #     # to idProperties when those are not Id. Use @() to disable the
+    #     # idProperties-derived default. These columns must be exported.
+    #     matchOn = @('contoso_name')
+    #     # (optional, DEPLOY) Hashtable of target lookup column names to referred-table
+    #     # column names, passed to Set-DataverseRecord.
+    #     lookupColumns = @{ 'contoso_categoryid' = 'contoso_categoryid' }
+    #     # (optional, DEPLOY) String or array of properties not mapped to the target
+    #     # record. Use it to break circular lookup assignments, then set those lookups
+    #     # in a later entry.
+    #     ignoreProperties = @('ownerid')
+    #     # (optional, DEPLOY) String or array of columns written on create but not on
+    #     # update.
+    #     noUpdateColumns = @('contoso_value')
+    #     # (optional, DEPLOY) $true never creates missing target records.
+    #     # noCreate = $true
+    #     # (optional, DEPLOY) $true never updates existing target records.
+    #     # noUpdate = $true
+    #     # (optional, DEPLOY) $true always attempts to create records without checking
+    #     # for existing matches.
+    #     # createOnly = $true
+    #     # (optional, DEPLOY) $true uses alternate-key upsert. Requires a single matchOn
+    #     # set that is an alternate key; do not combine it with noCreate, noUpdate or
+    #     # createOnly.
+    #     # upsert = $true
+    #     # (optional) Removed-record behavior: 'delete' (default), 'deactivate', 'none',
+    #     # or a scriptblock receiving ($Records, $Entry, $Context). 'none' neither
+    #     # writes nor processes deletion markers. A scriptblock disables parallel
+    #     # deletion so it can use the shared context.
+    #     onDelete = 'deactivate'
+    #     # (optional) Hashtable with statecode and/or statuscode applied by
+    #     # onDelete = 'deactivate'; defaults to @{ statecode = 1 } and is rejected for
+    #     # other onDelete modes.
+    #     deleteState = @{ statecode = 1; statuscode = 'Inactive' }
+    #     # (optional) Extra Get-DataverseRecord parameters. Scriptblocks receive the
+    #     # export context (SourceDirectory, ArtifactStagingDirectory, TempDirectory,
+    #     # EnvironmentName) plus HookType, BaseDirectory and Config. Reserved keys:
+    #     # TableName, Connection, FetchXml.
+    #     exportParameters = @{
+    #         PageSize = 500
+    #     }
+    #     # (optional) Extra Set-DataverseRecord parameters. Scriptblocks receive the
+    #     # deployment context (ArtifactsPath, UseUnmanagedSolutions) plus HookType,
+    #     # BaseDirectory and Config. Reserved keys: TableName, Connection, InputObject,
+    #     # Id.
+    #     deployParameters = @{
+    #         Retries = 3
+    #     }
+    #     # (optional) Extra Remove-DataverseRecord parameters for the standard 'delete'
+    #     # and 'deactivate' modes. Uses the deployment context. Reserved keys:
+    #     # TableName, Connection, InputObject, Id, IfExists.
+    #     deleteParameters = @{
+    #         Retries = 3
+    #     }
+    # }
+    #
+    # FetchXML replaces columns, excludeColumns, filters, activeOnly, orderBy and top:
+    # @{
+    #     # (optional, EXPORT) Complete FetchXML string with a <fetch> root and exactly
+    #     # one top-level <entity name="...">. The entity supplies tableName when
+    #     # omitted and must match it when both are set. Do not combine it with the
+    #     # simple query properties above. Request every column used by idProperties,
+    #     # matchOn or noUpdateColumns.
+    #     fetchXml = @'
+    # <fetch>
+    #   <entity name="queue">
+    #     <attribute name="queueid" />
+    #     <attribute name="name" />
+    #     <attribute name="description" />
+    #     <filter>
+    #       <condition attribute="name" operator="like" value="Contoso%" />
+    #     </filter>
+    #     <order attribute="name" />
+    #   </entity>
+    # </fetch>
+    # '@
+    # }
+    #
+    # See the configuration reference in the shared repository for a task-focused
+    # guide.
+    data = @(
+        # Minimal form; add hashtable entries as documented above.
+        # 'contoso_category'
+        # @{ tableName = 'contoso_category' }
+    )
+
+    securityAssignments = @{
+        maxParallel = 2
+        excludeEnvironments = @('Dev-*')
+        securityRoles = @(
+            @{
+                mode      = 'Add'
+                roles     = @('Deployment Pipeline User')
+                principal = @{ type = 'Team'; name = 'ALM Security Test Team' }
+            }
+            @{
+                mode      = 'Remove'
+                roles     = @('Deployment Pipeline User')
+                principal = @{ type = 'Team'; name = 'ALM Security Test Team' }
+            }
+            @{
+                mode      = 'Replace'
+                roles     = @('Basic User')
+                principal = @{ type = 'Team'; name = 'ALM Security Test Team' }
+            }
+        )
+        columnSecurityProfiles = @(
+            @{
+                name      = 'ALM Security Test Profile'
+                principal = @{ type = 'Team'; name = 'ALM Security Test Team' }
+            }
+        )
+        teamMemberships = @(
+            @{
+                team      = @{ name = 'ALM Security Test Team' }
+                principal = @{ type = 'User'; name = 'rob@rnwood.co.uk' }
+            }
+        )
+    }
+    # Optional Bicep/Terraform modules deployed automatically after preDeploy.
+    # Each item must set type, a repository path, and an explicit scope.
+    # modules = @(
+    #     @{
+    #         type = 'bicep'
+    #         path = 'infrastructure/main.bicep'
+    #         scope = @{
+    #             type = 'resourceGroup'
+    #             subscriptionId = 'AZURE_SUBSCRIPTION_ID'
+    #             resourceGroup = 'AZURE_RESOURCE_GROUP'
+    #         }
+    #         parameters = @{
+    #             location = @{ env = 'AZURE_LOCATION'; optional = $true }
+    #         }
+    #     }
+    # )
+    modules = @()
+
+    # Configuration data job scheduling. Defaults are defined in
+    # alm-config-defaults.psd1.
+    dataJobs = @{
+        # (1 to 8) Maximum concurrent data jobs. Without dependsOn, each entry waits
+        # for every entry listed before it, so the plan is fully serial. Add
+        # dependsOn to opt into dependency-aware parallel execution; independent jobs
+        # run concurrently up to maxParallel. maxParallel = 1 forces sequential
+        # execution.
+        maxParallel = 2
+    }
+
+    # Extra files and folders to copy verbatim into build artifacts. Paths are
+    # relative to the repository root and keep the same layout in the artifact. Files
+    # and folders are supported; every path must exist or BUILD fails. Declarative
+    # 'data' folders are packaged automatically, so list a path here only when it is
+    # not a data entry (for example custom hook scripts). Listing a parent folder
+    # that covers a data folder is allowed and not copied twice. Do not include
+    # credentials or environment-specific secrets.
+    assets = @()
+
+    # Hook scripts executed by the pipeline scripts.
+    #
+    # Each hook accepts a script path string or an array of script paths.
+    # Relative paths resolve from the current pipeline working directory (the
+    # repository root for BUILD/EXPORT and the artifact root for DEPLOY/IMPORT)
+    # unless they use the [alm] placeholder above. Hooks are optional; leave them
+    # empty (@()). Missing scripts and hook failures stop the operation; earlier
+    # side effects are not rolled back.
+    #
+    # Hook scripts receive a -Context parameter with a hashtable containing:
+    # - HookType: the type of hook being executed
+    # - BaseDirectory: the base directory for the hook (source or artifacts root)
+    # - Config: the loaded alm-config.psd1 configuration
+    # - Additional context specific to the hook type (see details below)
+    #
+    # Hook-specific context:
+    #
+    # preBuild, postBuild:
+    #   - SourceDirectory: path to the source directory
+    #   - ArtifactStagingDirectory: path to the artifact staging directory
+    #
+    # preExport, postExport:
+    #   - SourceDirectory: path to the source directory
+    #   - ArtifactStagingDirectory: path to the artifact staging directory
+    #   - TempDirectory: path to temporary directory for export operations
+    #   - EnvironmentName: name of the Dataverse environment being exported from
+    #
+    # preExportSolution, parallelExportSolution, postExportSolution:
+    #   - SourceDirectory, ArtifactStagingDirectory, TempDirectory, EnvironmentName
+    #   - SolutionName, SolutionConfig, SolutionIndex
+    #   - Connection: the cloned Dataverse connection for this hook; it is the default in parallel workers
+    #   - OperationBudget and CancellationToken: available for parallel exports
+    #
+    # postExport additionally receives SolutionHookResults and
+    # ParallelExportSolutionHookResults, keyed by solution name.
+    #
+    # preDeploy, dataMigrations, postDeploy:
+    #   - ArtifactsPath: path to the artifacts directory
+    #   - UseUnmanagedSolutions: boolean indicating if unmanaged solutions are being deployed
+    #
+    hooks = @{
+        # Called by `pipelines/scripts/export.ps1` before exporting solutions.
+        preExport  = @()
+
+        # Called before each solution's export begins.
+        preExportSolution = @()
+
+        # Started alongside each solution's package exports; EXPORT waits for it
+        # before unpacking that solution. Runs synchronously when export is sequential.
+        parallelExportSolution = @()
+
+        # Called after each solution is unpacked and compared. In parallel export mode,
+        # hooks for different solutions run concurrently with the remaining exports.
+        postExportSolution = @()
+
+        # Called by `pipelines/scripts/export.ps1` after exporting/unpacking/version bump logic.
+        # Declarative 'data' entries are exported before this hook runs.
+        postExport = @()
+
+        # Called by `pipelines/scripts/deploy.ps1` before staging/importing solutions.
+        preDeploy  = @()
+
+        # Called by `pipelines/scripts/deploy.ps1` after publish customizations.
+        # Declarative 'data' entries are deployed before this hook runs.
+        postDeploy = @()
+
+        # Called by `pipelines/scripts/build.ps1` before packing solutions.
+        preBuild   = @()
+
+        # Called by `pipelines/scripts/build.ps1` after packing solutions/copying assets.
+        postBuild  = @()
+
+        # Called by `pipelines/scripts/deploy.ps1` after solutions are staged but before upgrades.
+        # Use this for data migration scripts (e.g., moving data from one column to another before they disappear).
+        dataMigrations = @()
+    }
+
+    # PowerShell modules installed before the scripts run, in addition to the modules
+    # defined in alm-config-defaults.psd1. Keys are module names; values are version
+    # specifiers: '' for the latest stable release, 'prerelease' for the latest
+    # prerelease, or an exact version such as '2.12.1' or '1.0.0-beta.1'. Entries
+    # override matching defaults; other defaults still apply. BUILD writes the
+    # resolved module versions to scriptDependencies.lock.json in the artifact, and
+    # later dependency installation uses that lock.
+    scriptDependencies = @{
+        # Example:
+        # 'PnP.PowerShell' = '3.4.0'
+    }
+
+    # NuGet libraries used by the deployment runtime, downloaded from nuget.org and
+    # cached under HOME/.alm4dataverse/tools/nuget. Values must be exact versions.
+    # DotLiquid renders $(NAME | filter) placeholders such as url_encode and default.
+    # nugetDependencies = @{
+    #     DotLiquid = '2.3.260'
+    # }
+
+    # Power Apps CLI (pac) version installed and used by pipeline scripts.
+    # Omitted uses the shared default in alm-config-defaults.psd1.
+    # - '': latest stable release.
+    # - 'prerelease': latest prerelease.
+    # - an exact version, for example '2.13.1'.
+    # BUILD records the exact installed version in scriptDependencies.lock.json,
+    # and later dependency installs use that locked value.
+    # pacCliVersion = '2.13.1'
+
+    # Infrastructure CLI versions used by hooks and module deployment tooling.
+    # Omitted values inherit the shared defaults. BUILD records resolved versions
+    # in scriptDependencies.lock.json.
+    # azureCliVersion = '2.77.0'
+    # bicepCliVersion = '0.37.4'
+    # terraformCliVersion = '1.13.3'
+
+    # Client-side timeout in seconds for each solution import. Omitted uses the
+    # shared default in alm-config-defaults.psd1. Increase this value when large
+    # solutions time out. The CI job timeout still applies, and a timed-out client
+    # request does not prove that Dataverse has stopped importing; check Solution
+    # history before retrying.
+    # importTimeoutSeconds = 7200
+
+    # Legacy BUILD validation baseline. Set baselines per branch with
+    # branches.<branch>.buildValidation.baselineRelease instead. This value is a
+    # fallback for branches whose entry has no baselineRelease key; setup may migrate
+    # it into branch settings for repositories that predate the branches map. The
+    # guided Advanced step edits this fallback, and apply never resets it.
+    buildValidation = @{
+        # Accepted values:
+        # - '': deploy only the candidate build; no baseline.
+        # - '@<environment-name>': use the most recently successful BUILD release
+        #   recorded as deployed to that environment. If no pointer exists, BUILD
+        #   warns and deploys only the candidate.
+        # - Azure DevOps BUILD run ID or exact build number.
+        # - GitHub BUILD run ID or GitHub release tag; a run ID resolves to its tag.
+        baselineRelease = ''
+    }
+
+    # PAC solution check settings used by BUILD. Per-solution settings merge with
+    # these global values; arrays concatenate. Defaults are defined in
+    # alm-config-defaults.psd1.
+    solutionCheck = @{
+        # Run the checker for solutions whose merged value is $true. Other settings
+        # are inherited from alm-config-defaults.psd1 unless overridden.
+        enabled = $false
+
+        # Checker geography, for example 'Europe', 'UnitedStates', or 'Japan'.
+        # geo = 'UnitedStates'
+
+        # Fail when the highest finding has this severity or higher. Values:
+        # Critical, High, Medium, Low, Informational.
+        # failThreshold = 'High'
+
+        # 'Solution Checker', 'AppSource Certification', a rule-set GUID, or 'none' to
+        # omit --ruleSet.
+        # ruleSet = 'AppSource Certification'
+
+        # String or array of glob patterns, resolved from solutions/<name>; unmatched
+        # patterns warn. Rooted paths are accepted.
+        # excludedFiles = @(
+        #     'WebResources/**/*.png'
+        # )
+
+        # JSON file path, hashtable, or array of override objects, for example
+        # @{ Id = '...'; OverrideLevel = 'Medium' }. A JSON file path is passed to PAC
+        # as supplied. OverrideLevel uses the same severities as failThreshold.
+        # ruleLevelOverride = @(
+        #     @{ Id = 'meta-remove-dup-reg'; OverrideLevel = 'Medium' }
+        # )
+
+        # Global only. Maximum solutions checked in parallel.
+        # maxParallel = 2
+    }
+    runner = @{}
 }
