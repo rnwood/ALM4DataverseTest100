@@ -35,4 +35,15 @@
             }
         }
     }
+    runner = @{}
+    organizationSettings = @{}
+    orgDbOrgSettings = @{}
+    powerPlatformSettings = @{}
+    postDeployOrganizationSettings = @{}
+    postDeployOrgDbOrgSettings = @{}
+    postDeployPowerPlatformSettings = @{}
+
+    solutionCheck = @{
+        enabled = $false
+    }
 }
