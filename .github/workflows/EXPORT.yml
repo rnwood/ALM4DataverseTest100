@@ -22,10 +22,11 @@ on:
 permissions:
   contents: write
   id-token: write
-  actions: write
+  actions: read
 
 jobs:
   export:
+    name: Export
     runs-on: 'ubuntu-latest'
     
     timeout-minutes: 360
@@ -40,14 +41,14 @@ jobs:
     permissions:
       contents: write
       id-token: write
-      actions: write
+      actions: read
     steps:
       - name: Export
-        uses: rnwood/ALM4DataverseTest100Shared/.github/actions/export@investigate/dataverse-optional
+        uses: rnwood/ALM4DataverseTest100Shared/.github/actions/export@fix/pipeline-output-review
         with:
           commit-message: ${{ inputs.commit-message }}
           environment-name: ${{ format('Dev-{0}', github.ref_name) }}
-          shared-template-version: '11'
+          shared-template-version: '12'
           vars-json: ${{ toJSON(vars) }}
           # Add any custom secrets explicitly to this JSON object.
           secrets-json: >-
