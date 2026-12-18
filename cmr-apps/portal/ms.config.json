@@ -1,0 +1,14 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/copilot-managed-runtime/config/v0.0/schema.json",
+  "appDisplayName": "ALM4D CMR Portal Source",
+  "appId": "166bfd27-3cd4-4162-925b-7b5d2b409fcf",
+  "buildCommand": "npm run build",
+  "buildEntryPoint": "index.html",
+  "buildPath": "dist",
+  "cloud": "public",
+  "environmentId": "75cf66cb-280d-ed0e-8e1c-6399c90e4ca2",
+  "repositoryId": "5026a9f2-12f1-4c2c-8b93-69c46011795d",
+  "repoType": "native",
+  "connectionReferences": {},
+  "appSettings": {}
+}
