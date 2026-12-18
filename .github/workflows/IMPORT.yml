@@ -21,6 +21,7 @@ on:
 
 jobs:
   import:
+    name: Import
     runs-on: 'ubuntu-latest'
     
     timeout-minutes: 360
@@ -37,11 +38,11 @@ jobs:
       contents: read
     steps:
       - name: Import
-        uses: rnwood/ALM4DataverseTest100Shared/.github/actions/import@investigate/dataverse-optional
+        uses: rnwood/ALM4DataverseTest100Shared/.github/actions/import@fix/pipeline-output-review
         with:
           environment-name: ${{ format('Dev-{0}', github.ref_name) }}
           source-commit: ${{ inputs['source-commit'] }}
-          shared-template-version: '11'
+          shared-template-version: '12'
           vars-json: ${{ toJSON(vars) }}
           # Add any custom secrets explicitly to this JSON object.
           secrets-json: >-

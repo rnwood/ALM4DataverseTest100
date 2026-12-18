@@ -34,9 +34,9 @@ jobs:
       cancel-in-progress: false
     steps:
       - name: 'Compare main / test'
-        uses: rnwood/ALM4DataverseTest100Shared/.github/actions/analyze-environment@investigate/dataverse-optional
+        uses: rnwood/ALM4DataverseTest100Shared/.github/actions/analyze-environment@fix/pipeline-output-review
         with:
-          shared-template-version: '11'
+          shared-template-version: '12'
           environment-name: 'test'
           branch-name: 'main'
           vars-json: ${{ toJSON(vars) }}
@@ -50,7 +50,7 @@ jobs:
         if: always() && hashFiles('environment-analysis-report.json') != ''
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: 'environment-analysis-1'
+          name: 'environment-analysis-main-test'
           path: environment-analysis-report.json
           retention-days: 90
           if-no-files-found: error
